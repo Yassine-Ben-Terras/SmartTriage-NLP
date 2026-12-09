@@ -1,0 +1,44 @@
+{
+  "model_sha256": "eeaa56e460d03412016b3ff388ad0242ae96b7c75a6537dbe11bd8da3bc4d8fd",
+  "reference_split": "validation",
+  "reference_total": 15000,
+  "description": "Validation complaints grouped by the difference between the first and second product scores. Counts pool products. The validation split was used for model selection.",
+  "bins": [
+    {
+      "margin_low": 0.0,
+      "margin_high": 0.1,
+      "reference_total": 611,
+      "reference_correct": 264
+    },
+    {
+      "margin_low": 0.1,
+      "margin_high": 0.25,
+      "reference_total": 934,
+      "reference_correct": 452
+    },
+    {
+      "margin_low": 0.25,
+      "margin_high": 0.5,
+      "reference_total": 1502,
+      "reference_correct": 1006
+    },
+    {
+      "margin_low": 0.5,
+      "margin_high": 0.75,
+      "reference_total": 1963,
+      "reference_correct": 1564
+    },
+    {
+      "margin_low": 0.75,
+      "margin_high": 0.9,
+      "reference_total": 2321,
+      "reference_correct": 2033
+    },
+    {
+      "margin_low": 0.9,
+      "margin_high": 1.0,
+      "reference_total": 7669,
+      "reference_correct": 7418
+    }
+  ]
+}
