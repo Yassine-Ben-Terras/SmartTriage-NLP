@@ -1,0 +1,15 @@
+**
+!requirements.txt
+!app.py
+!pipeline.py
+!bundle/
+!bundle/**
+!static/
+!static/**
+!templates/
+!templates/**
+!notebooks/
+!notebooks/01_corpus_preparation/
+!notebooks/01_corpus_preparation/corpus.py
+**/__pycache__/
+**/*.pyc

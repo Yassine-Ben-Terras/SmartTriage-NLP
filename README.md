@@ -2,7 +2,28 @@
 
 SmartTriage helps a support agent route an English financial complaint to one of nine product teams. Paste a narrative to compare the two leading products, inspect the phrases behind the suggestion and review possible urgency and sentiment signals.
 
-[Run locally](#run-locally) · [Verify the data](#verify-the-data) · [Explore the notebooks](#from-source-to-prediction) · [Reproduce training](#reproduce-training) · [Use the API](#local-api)
+[Docker quick start](#docker-quick-start) · [Run locally](#run-locally) · [Verify the data](#verify-the-data) · [Explore the notebooks](#from-source-to-prediction) · [Reproduce training](#reproduce-training) · [Use the API](#local-api)
+
+## Docker quick start
+
+Start Docker Desktop in Linux container mode, or use Docker Engine with the Compose plugin. You only need Git and Docker on the host. Skip the large training archive when cloning for inference.
+
+```bash
+git -c filter.lfs.smudge= -c filter.lfs.process= -c filter.lfs.required=false clone https://github.com/Yassine-Ben-Terras/SmartTriage-NLP.git
+cd SmartTriage-NLP
+docker compose up --build -d --wait
+```
+
+If you already have the repository, run just the last command from its root. The initial build needs internet access. Open [SmartTriage](http://127.0.0.1:8080/) and choose **Disputed card charge**, then **Analyze complaint**. Check [service readiness](http://127.0.0.1:8080/health) for `ready` and nine products.
+
+| Task | Command |
+| --- | --- |
+| Check container health | `docker compose ps` |
+| Read startup logs | `docker compose logs --tail 50 smarttriage` |
+| Stop and remove the container | `docker compose down` |
+| Start again with the existing image | `docker compose up -d --wait` |
+
+Compose binds the service to localhost. If port 8080 is busy, create a file named `.env` beside `compose.yaml` containing `SMARTTRIAGE_PORT=8081`, rerun the start command and open port 8081. The container uses Waitress on internal port 8766, a non-root user and a read-only filesystem with temporary space in `/tmp`. The trained bundle is part of the image. The CSV, notebooks and training dependencies stay outside it. Rebuild after changing the code or model.
 
 ![SmartTriage comparing two routes for a held-out complaint. The narrative is masked for privacy.](notebooks/04_application_validation/interface.png)
 
@@ -108,11 +129,11 @@ To remeasure latency after a complete rebuild, start the rebuilt server on port 
 | `GET /health` | Readiness, model name and product count |
 | `POST /predict` | Suggested product, label ID, top score, alternative route, phrases, entity spans, cleaned text and review signals |
 
-Example request in PowerShell using your own text:
+Example request in PowerShell using your own text. Use port 8080 for Docker and 8766 for the local Python server.
 
 ```powershell
 $text = Read-Host "Enter an English complaint"
-Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8766/predict -ContentType application/json -Body (@{text=$text} | ConvertTo-Json)
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8080/predict -ContentType application/json -Body (@{text=$text} | ConvertTo-Json)
 ```
 
 The API accepts a JSON string field named `text` up to 50,000 characters. HTTP 413 indicates a body over 256,000 bytes, 415 an unsupported media type and 422 malformed JSON, invalid text or no recognizable features.
