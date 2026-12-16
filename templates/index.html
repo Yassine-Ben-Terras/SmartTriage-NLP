@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#272652">
+  <title>SmartTriage · Routing desk</title>
+  <link rel="stylesheet" href="/static/workspace.css?v=4">
+  <script src="/static/workspace.js?v=4" defer></script>
+  <script src="/static/guide.js?v=3" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <a class="brand" href="/" aria-label="SmartTriage home"><span class="brand-symbol" aria-hidden="true"><i></i><i></i><i></i></span>SmartTriage</a>
+      <button class="guide-button" id="guide-open" type="button"><span class="book-icon" aria-hidden="true"></span>Model guide</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="page-title">
+      <h1>Routing desk<span aria-hidden="true">.</span></h1>
+      <p>Review a financial complaint, compare possible product routes, and inspect the evidence behind the recommendation.</p>
+    </div>
+    <div class="desk">
+      <section class="entry-panel" aria-labelledby="input-title">
+        <h2 id="input-title">Complaint</h2>
+        <form id="form" novalidate>
+          <div class="field-label"><label for="ticket">Customer narrative</label><span id="input-help">English</span></div>
+          <textarea id="ticket" maxlength="50000" required aria-describedby="input-help count status" placeholder="What happened? Paste the customer’s description here."></textarea>
+          <div class="field-tools"><button type="button" id="reset">Clear</button><span id="count">0 / 50,000</span></div>
+          <button class="primary" id="run" type="submit">Analyze complaint <span aria-hidden="true">→</span></button>
+          <p id="status" role="status" aria-live="polite"></p>
+        </form>
+        <div class="samples">
+          <h3>Try an example</h3>
+          <div class="sample-list">
+            <button class="sample" type="button" id="example" aria-label="Use example: disputed card charge"><i aria-hidden="true">↗</i>Disputed card charge</button>
+            <button class="sample" type="button" id="identity-example" aria-label="Use example: identity theft"><i aria-hidden="true">↗</i>Identity theft</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="analysis-panel" aria-labelledby="rt">
+        <h2 id="rt" tabindex="-1">Routing analysis</h2>
+        <div id="empty">
+          <div class="empty-glyph" aria-hidden="true"><i></i><i></i><i></i></div>
+          <h3>Ready to compare routes</h3>
+          <p>Enter a complaint to compare product routes and review its sentiment and urgency signals.</p>
+          <div class="empty-key"><span>Product scores</span><span>Sentiment</span><span>Urgency</span></div>
+        </div>
+        <div id="output" hidden>
+          <div class="comparison">
+            <div class="match primary-match">
+              <div class="match-meta"><span>Suggested product</span><strong id="percent"></strong></div>
+              <h3 id="product"></h3>
+              <meter id="meter" min="0" max="1" aria-label="Suggested product model score"></meter>
+            </div>
+            <div class="match alternative-match">
+              <div class="match-meta"><span>Closest alternative</span><strong id="runner-percent"></strong></div>
+              <h3 id="runner-up"></h3>
+              <meter id="runner-meter" min="0" max="1" aria-label="Alternative product model score"></meter>
+            </div>
+          </div>
+          <p class="note score-note">Uncalibrated model scores, ranked across nine products.</p>
+          <div class="signals">
+            <section class="signal" aria-labelledby="sentiment-title">
+              <h3 id="sentiment-title">Sentiment</h3>
+              <p class="signal-reading" id="sentiment-reading"></p>
+              <p class="signal-evidence" id="sentiment-evidence"></p>
+            </section>
+            <section class="signal" aria-labelledby="urgency-title">
+              <h3 id="urgency-title">Urgency</h3>
+              <p class="signal-reading" id="urgency-reading"></p>
+              <p class="signal-evidence" id="urgency-evidence"></p>
+            </section>
+          </div>
+          <section class="check" aria-labelledby="check-title">
+            <div class="check-head"><h3 id="check-title">Routing check</h3><strong id="gap"></strong></div>
+            <p id="reference-text"></p>
+            <p class="note">Historical accuracy covers all products in this score-gap range. It cannot establish whether this ticket is correctly routed.</p>
+          </section>
+          <details class="evidence" open><summary>Language evidence</summary>
+            <h4>Contributing phrases</h4><div id="phrases"></div>
+            <h4>Annotated narrative</h4><p id="annotation"></p>
+            <p class="note"><mark>Entities</mark> are highlighted and <u>routing phrases</u> are underlined.</p>
+          </details>
+          <div class="copy-tools"><button type="button" id="copy-result">Copy summary</button><span id="copy-status" role="status"></span></div>
+        </div>
+      </section>
+    </div>
+  </main>
+  <dialog id="guide" aria-labelledby="guide-title">
+    <div class="guide-head"><h2 id="guide-title">Model guide</h2><button type="button" id="guide-close" aria-label="Close model guide">×</button></div>
+    <h3>Product scores</h3><p>The classifier compares an English narrative with nine financial product categories. The two largest scores show its leading choices. These scores are uncalibrated, so a score of 80% does not establish an 80% chance of a correct route.</p>
+    <h3>Reading the routing check</h3><p>The gap is the difference between the two leading scores, measured in percentage points. The check reports how often the model chose the recorded product among validation complaints with a similar gap. Those complaints can belong to any product. The same validation set was used to select the classifier.</p>
+    <h3>Sentiment and urgency</h3><p>Sentiment summarizes the balance of recognized positive and negative words. The wording score ranges from −1 to +1. Urgency highlights expressions such as “identity theft” for an agent to review in context. Read the full complaint to assess its tone and decide priority, including when neither list finds a match.</p>
+    <h3>Model evaluation</h3><p>The TF-IDF logistic regression classifier achieved 85.18% accuracy and 0.756 macro F1 on a separate test set of 15,000 CFPB complaints. An agent reviews the evidence before choosing a route.</p>
+  </dialog>
+</body>
+</html>
