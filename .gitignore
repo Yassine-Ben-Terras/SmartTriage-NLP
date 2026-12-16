@@ -18,6 +18,8 @@ notebooks/03_model_evaluation/evidence/test_predictions.csv
 *.pdf
 *.zip
 *.log
+instance/
+*.sqlite3*
 .DS_Store
 Thumbs.db
 data/*

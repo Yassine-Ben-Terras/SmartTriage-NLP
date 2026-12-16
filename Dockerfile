@@ -9,6 +9,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 COPY requirements.txt ./
 RUN python -m pip install --no-cache-dir --only-binary=:all: -r requirements.txt waitress==3.0.2
+RUN mkdir /app/instance && chown 10001:10001 /app/instance
 
 COPY bundle/ bundle/
 COPY notebooks/01_corpus_preparation/corpus.py notebooks/01_corpus_preparation/

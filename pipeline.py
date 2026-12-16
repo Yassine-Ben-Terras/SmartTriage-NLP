@@ -48,6 +48,7 @@ class Router:
     def __init__(self, bundle=ROOT / "bundle"):
         config = json.loads((bundle / "classifier.json").read_text(encoding="utf8"))
         self.labels = config["labels"]
+        self.model_id = config["upstream_sha256"]["selected_model.joblib"]
         self.vocabulary = config["vocabulary"]
         reference = json.loads(
             (bundle / "routing_reference.json").read_text(encoding="utf8")
@@ -92,11 +93,26 @@ class Router:
             for i in np.argsort(-contributions)
             if contributions[i] > 0 and " " in hits[i][2]
         ][:4]
-        return label, p, phrases
+        return label, p, phrases, hits, x
 
     def classify(self, words):
-        label, scores, phrases = self._predict(words)
+        label, scores, phrases, _, _ = self._predict(words)
         return label, float(scores[label]), phrases
+
+    def explain(self, label, scores, hits, x):
+        # The log probability ratio is linear even after softmax.
+        other = int(np.argsort(-scores, kind="stable")[1])
+        columns = [i for i, _, _ in hits]
+        effects = x * (self.coef[label, columns] - self.coef[other, columns])
+        order = np.argsort(-np.abs(effects), kind="stable")
+        chosen = [i for i in order if effects[i] > 0][:5]
+        chosen += [i for i in order if effects[i] < 0][:2]
+        return {
+            "terms": [dict(term=hits[i][2], count=hits[i][1], effect=float(effects[i]))
+                      for i in chosen],
+            "other_terms": float(effects.sum(dtype=np.float64) - sum(float(effects[i]) for i in chosen)),
+            "intercept": float(self.intercept[label] - self.intercept[other]),
+        }
 
     def _routing_check(self, scores):
         top, runner_up = np.argsort(-scores, kind="stable")[:2]
@@ -113,7 +129,7 @@ class Router:
             **group,
         )
 
-    def analyze(self, text):
+    def analyze(self, text, *, include_vector=False):
         if not isinstance(text, str) or not text.strip() or len(text) > MAX_CHARS:
             raise TicketError(
                 "Enter between 1 and 50,000 characters of complaint text."
@@ -123,7 +139,7 @@ class Router:
         clean = clean_text(text)
         doc = self.nlp(clean)
         words = list(normalized_tokens(doc, self.stop))
-        label, scores, phrases = self._predict(words)
+        label, scores, phrases, hits, x = self._predict(words)
         mentions = [
             {"text": e.text, "type": e.label_, "start": e.start_char, "end": e.end_char}
             for e in doc.ents
@@ -132,7 +148,7 @@ class Router:
         urgent = list(dict.fromkeys(m.group().lower() for m in URGENT.finditer(clean)))
         tone = [t.lower_ for t in doc if t.lower_ in POSITIVE | NEGATIVE]
         polarity = sum(1 if t in POSITIVE else -1 for t in tone) / max(1, len(tone))
-        return {
+        result = {
             "label_id": label,
             "product": self.labels[label],
             "model_score": float(scores[label]),
@@ -143,4 +159,8 @@ class Router:
             "clean_text": clean,
             "entities": mentions,
             "key_phrases": phrases,
+            "explanation": self.explain(label, scores, hits, x),
         }
+        if include_vector:
+            result["vector"] = {i: float(v) for (i, _, _), v in zip(hits, x)}
+        return result

@@ -1,7 +1,9 @@
 services:
   smarttriage:
     build: .
-    image: smarttriage-nlp:local
+    image: smarttriage-nlp:${SMARTTRIAGE_TAG:-local}
+    volumes:
+      - feedback:/app/instance
     ports:
       - "127.0.0.1:${SMARTTRIAGE_PORT:-8080}:8766"
     read_only: true
@@ -11,3 +13,5 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
+volumes:
+  feedback:

@@ -32,6 +32,11 @@ function syncControls() {
 
 function clearResult() {
   result = null;
+  el("correction").reset();
+  showCorrection(false);
+  el("feedback-status").textContent = "";
+  el("wrong").textContent = "Mauvais routage";
+  el("save-correction").disabled = false;
   el("output").hidden = true;
   el("empty").hidden = false;
   ticket.removeAttribute("aria-invalid");
@@ -120,6 +125,80 @@ function signalReadings(data) {
   return {sentiment, sentimentEvidence, urgency, urgencyEvidence};
 }
 
+function showCorrection(open) {
+  el("correction").hidden = !open;
+  el("wrong").setAttribute("aria-expanded", String(open));
+  if (open) el("correct-product").focus();
+}
+
+el("wrong").addEventListener("click", () => showCorrection(el("correction").hidden));
+el("cancel-correction").addEventListener("click", () => {
+  showCorrection(false);
+  el("wrong").focus();
+});
+el("correction").addEventListener("submit", async event => {
+  event.preventDefault();
+  const current = result;
+  if (!current || el("save-correction").disabled) return;
+  const status = el("feedback-status");
+  status.textContent = "Saving…";
+  status.className = "";
+  el("save-correction").disabled = true;
+  try {
+    const response = await fetch("/feedback", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({text: ticket.value, predicted: current.product,
+        model_id: current.model_id, correction: el("correct-product").value,
+        save_vector: el("save-vector").checked})
+    });
+    const data = await response.json();
+    if (result !== current) return;
+    if (!response.ok) throw new Error(data.error);
+    showCorrection(false);
+    current.corrected = data.corrected;
+    el("wrong").textContent = "Edit correction";
+    status.textContent = "✓ Saved for review · " + data.corrected +
+      (data.vector_saved ? " · Features included" : "");
+    el("wrong").focus();
+  } catch (error) {
+    if (result !== current) return;
+    status.className = "failure";
+    status.textContent = error instanceof TypeError ? "Unable to connect. Try again." : error.message;
+  } finally {
+    if (result === current) el("save-correction").disabled = false;
+  }
+});
+
+function renderEffects({terms, intercept, other_terms}) {
+  const target = el("effects");
+  target.replaceChildren();
+  const max = Math.max(...terms.map(item => Math.abs(item.effect)), 1e-12);
+  const signed = value => (value >= 0 ? "+" : "−") + Math.abs(value).toFixed(3);
+  for (const positive of [true, false]) {
+    const group = terms.filter(item => (item.effect > 0) === positive);
+    if (!group.length) continue;
+    const title = document.createElement("h4");
+    title.textContent = positive ? "For the suggested product" : "For the alternative";
+    target.append(title);
+    for (const item of group) {
+      const row = document.createElement("div");
+      row.className = positive ? "effect" : "effect counter";
+      const name = document.createElement("span");
+      name.textContent = item.term + (item.count > 1 ? " ×" + item.count : "");
+      const bar = document.createElement("span");
+      bar.className = "track";
+      bar.style.setProperty("--amount", (Math.abs(item.effect) / max * 100) + "%");
+      const number = document.createElement("strong");
+      number.textContent = signed(item.effect);
+      row.append(name, bar, number);
+      target.append(row);
+    }
+  }
+  const total = terms.reduce((sum, item) => sum + item.effect, intercept + other_terms);
+  el("effect-total").textContent = "Other terms " + signed(other_terms) +
+    " · Intercept " + signed(intercept) + " · Total log odds " + signed(total);
+}
+
 function renderResult(data) {
   el("product").textContent = data.product;
   el("percent").textContent = (data.model_score * 100).toFixed(1) + "%";
@@ -134,6 +213,13 @@ function renderResult(data) {
   el("gap").textContent = (100 * check.margin).toFixed(1) + "-point gap";
   el("reference-text").textContent = referenceStatement(check);
   const signals = signalReadings(data);
+  for (const option of el("correct-product").options) {
+    option.disabled = option.value === data.product;
+  }
+  el("sentiment-title").parentElement.dataset.tone = data.sentiment_score < 0 ? "negative"
+    : data.sentiment_score > 0 ? "positive" : data.sentiment_matches.length ? "mixed" : "";
+  el("urgency-title").parentElement.dataset.tone = data.urgency_matches.length ? "urgent" : "";
+  renderEffects(data.explanation);
   el("sentiment-reading").textContent = signals.sentiment;
   el("sentiment-evidence").textContent = signals.sentimentEvidence;
   el("urgency-reading").textContent = signals.urgency;
@@ -167,6 +253,7 @@ copyButton?.addEventListener("click", async () => {
   const signals = signalReadings(current);
   const summary = [
     "Suggested product: " + current.product,
+    ...(current.corrected ? ["User correction: " + current.corrected] : []),
     "Model score (uncalibrated): " + el("percent").textContent,
     "Closest alternative: " + current.routing_check.runner_up + " (" + el("runner-percent").textContent + ")",
     "Score gap: " + (100 * current.routing_check.margin).toFixed(1) + " percentage points",

@@ -127,7 +127,8 @@ To remeasure latency after a complete rebuild, start the rebuilt server on port 
 | --- | --- |
 | `GET /` | Browser interface |
 | `GET /health` | Readiness, model name and product count |
-| `POST /predict` | Suggested product, label ID, top score, alternative route, phrases, entity spans, cleaned text and review signals |
+| `POST /predict` | Suggested product, model ID, score, alternative, term contributions, entities, cleaned text and review signals |
+| `POST /feedback` | Send `text`, `predicted`, `model_id`, `correction` and optional boolean `save_vector`. An outdated prediction returns HTTP 409. |
 
 Example request in PowerShell using your own text. Use port 8080 for Docker and 8766 for the local Python server.
 
@@ -139,3 +140,13 @@ Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8080/predict -ContentType a
 The API accepts a JSON string field named `text` up to 50,000 characters. HTTP 413 indicates a body over 256,000 bytes, 415 an unsupported media type and 422 malformed JSON, invalid text or no recognizable features.
 
 The Flask development server is for local use. The response includes cleaned text. Avoid entering personal information or publishing raw request logs. The packaged English language model retains its [license](bundle/english/LICENSE) and [source acknowledgments](bundle/english/LICENSES_SOURCES).
+
+## Explain and correct a route
+
+Docker Compose keeps corrections in the named feedback volume when you stop or recreate the container. Do not use `docker compose down -v` unless you intend to remove the volume. Running directly with Python uses a separate local file.
+
+**Why this route?** compares the suggested class with its closest alternative for this input. Each bar is the normalized TF-IDF value times the difference between the two coefficients. The displayed effects plus the omitted terms and intercept sum to the log probability ratio. Only the five strongest positive and two strongest negative terms are shown. The red urgency marker calls for review of a lexical match. Orange indicates negative wording.
+
+Use **Mauvais routage** to select a different product and save a correction. The API rechecks the prediction against the submitted narrative. SQLite stores a hash of the model and cleaned text, the model ID, both product names, score and timestamp in `instance/feedback.sqlite3`. The same cleaned text and model share a single record. A later save replaces the previous correction. The original text is never written to the database. Only an explicit opt-in stores the sparse TF-IDF vector, which can reveal vocabulary and must be treated as sensitive. Saving again without consent clears the stored vector.
+
+Feedback is local and unverified. Review labels and separate evaluation data before using consented vectors with the same vocabulary and IDF. The application does not retrain automatically. Keep this single-user demo on loopback.

@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#272652">
   <title>SmartTriage · Routing desk</title>
-  <link rel="stylesheet" href="/static/workspace.css?v=4">
-  <script src="/static/workspace.js?v=4" defer></script>
+  <link rel="stylesheet" href="/static/workspace.css?v=5">
+  <script src="/static/workspace.js?v=5" defer></script>
   <script src="/static/guide.js?v=3" defer></script>
 </head>
 <body>
@@ -62,7 +62,24 @@
               <meter id="runner-meter" min="0" max="1" aria-label="Alternative product model score"></meter>
             </div>
           </div>
-          <p class="note score-note">Uncalibrated model scores, ranked across nine products.</p>
+          <div class="review-actions">
+            <p class="note">Uncalibrated scores across nine products.</p>
+            <button type="button" class="guide-button" id="wrong" aria-expanded="false" aria-controls="correction">Mauvais routage</button>
+          </div>
+          <form id="correction" hidden>
+            <label for="correct-product">Which team should receive this complaint?</label>
+            <select id="correct-product" required>
+              <option value="">Select the correct product</option>
+              {% for product in products %}<option>{{ product }}</option>{% endfor %}
+            </select>
+            <p class="note">Save the suggested and corrected products locally for review. The narrative is never stored.</p>
+            <label class="opt-in"><input type="checkbox" id="save-vector">Include TF-IDF features for future training. These can reveal words from the complaint.</label>
+            <div class="review-actions">
+              <button type="button" class="guide-button" id="cancel-correction">Cancel</button>
+              <button type="submit" id="save-correction">Save correction</button>
+            </div>
+          </form>
+          <p id="feedback-status" role="status"></p>
           <div class="signals">
             <section class="signal" aria-labelledby="sentiment-title">
               <h3 id="sentiment-title">Sentiment</h3>
@@ -75,13 +92,22 @@
               <p class="signal-evidence" id="urgency-evidence"></p>
             </section>
           </div>
+          <section class="why" aria-labelledby="why-title">
+            <h3 id="why-title">Why this route?</h3>
+            <p class="note">Terms that most influenced the choice between the two products.</p>
+            <div id="effects"></div>
+            <details><summary>How to read these values</summary>
+              <p class="note">Each value is the term’s TF-IDF weight multiplied by the difference between the two model coefficients. Positive values favor the suggested product. Negative values favor the alternative. These are log odds, not percentages. Pairs can span filtered words.</p>
+              <p class="note" id="effect-total"></p>
+            </details>
+          </section>
           <section class="check" aria-labelledby="check-title">
             <div class="check-head"><h3 id="check-title">Routing check</h3><strong id="gap"></strong></div>
             <p id="reference-text"></p>
             <p class="note">Historical accuracy covers all products in this score-gap range. It cannot establish whether this ticket is correctly routed.</p>
           </section>
-          <details class="evidence" open><summary>Language evidence</summary>
-            <h4>Contributing phrases</h4><div id="phrases"></div>
+          <details class="evidence"><summary>Language evidence</summary>
+            <h4>Phrases supporting the suggested product</h4><div id="phrases"></div>
             <h4>Annotated narrative</h4><p id="annotation"></p>
             <p class="note"><mark>Entities</mark> are highlighted and <u>routing phrases</u> are underlined.</p>
           </details>

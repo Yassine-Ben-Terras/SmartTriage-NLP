@@ -56,11 +56,13 @@ with Path('data/CCDB_Export_3_May_2021_through_October_2022.csv').open(encoding=
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  for(const [width,height] of [[1440,960],[390,844]]) {
   await page.setViewportSize({width,height});
-  await page.goto('http://127.0.0.1:8766/');
+  await page.goto('http://127.0.0.1:'+(process.env.SMARTTRIAGE_PORT || '8080')+'/');
   await page.fill('#ticket',text);
   const data=await submitAndCheck(page);
   assert.equal(data.label_id,label);
   await fit(page);
+  assert.ok(await page.locator('.effect').count()>0);
+  assert.ok(await page.locator('#wrong').isVisible());
   assert.match(await page.innerText('#output'),/sentiment/i);
   assert.match(await page.innerText('#output'),/urgency/i);
   if(width===1440) await page.screenshot({path:'notebooks/04_application_validation/interface.png',fullPage:true,mask:[page.locator('#ticket'),page.locator('#annotation')],maskColor:'#e0e9ed'});
